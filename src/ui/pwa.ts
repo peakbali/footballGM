@@ -1,5 +1,6 @@
 /** Installable-app support: service worker registration and the install prompt. */
 import { useEffect, useState } from 'preact/hooks';
+import { isNative } from './native';
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -11,7 +12,7 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
 export function installPwa() {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isNative) return; // the Android app bundles every file already
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallPromptEvent;
@@ -24,7 +25,7 @@ export function installPwa() {
 }
 
 export function isStandalone(): boolean {
-  return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+  return isNative || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
 
 export function isIos(): boolean {

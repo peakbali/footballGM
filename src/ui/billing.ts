@@ -1,7 +1,11 @@
 import { REAL_WORLD, STORE_NAME } from '../core/edition';
+import { registerPlugin } from '@capacitor/core';
+import { isNative } from './native';
 /**
  * "Full game" one-time purchase (docs/PLAY_STORE.md).
- * - In the Google Play app (a Trusted Web Activity), Play Billing via the Digital Goods API + Payment Request.
+ * - In the Google Play app (Capacitor, android/), Play Billing through the app's own PlayBilling plugin
+ *   (android/app/src/main/java/com/peakbali/footballgm/PlayBillingPlugin.java), which also acknowledges purchases.
+ * - In the old Trusted Web Activity app, Play Billing via the Digital Goods API + Payment Request.
  * - On the open web there is no store, so the paywall links to the Play listing instead.
  * - In `npm run dev`, a "Simulate purchase" button stands in for the store.
  * The unlock is cached on the device so it works offline; on launch Play's purchase list is the source of truth.
@@ -23,6 +27,17 @@ interface DgService { getDetails(ids: string[]): Promise<DgItem[]>; listPurchase
 type DgWindow = Window & { getDigitalGoodsService?: (url: string) => Promise<DgService> };
 
 type Listener = () => void;
+
+/** Native Play Billing (PlayBillingPlugin.java) */
+interface NativePurchase { productId: string; purchaseToken: string; state: 'purchased' | 'pending'; acknowledged: boolean }
+interface PlayBillingPlugin {
+  connect(): Promise<{ ok: boolean }>;
+  getProduct(o: { productId: string }): Promise<{ found: boolean; price?: string; title?: string }>;
+  listPurchases(): Promise<{ purchases: NativePurchase[] }>;
+  buy(o: { productId: string }): Promise<{ status: 'purchased' | 'pending' | 'cancelled' | 'owned' | 'error'; purchaseToken?: string; code?: number }>;
+  addListener(event: 'purchasesUpdated', fn: () => void): Promise<{ remove(): Promise<void> }>;
+}
+const PlayBilling = registerPlugin<PlayBillingPlugin>('PlayBilling');
 
 class Billing {
   /** The web version (real world) is Khen's own full game; only the Play build is gated. */
@@ -46,6 +61,7 @@ class Billing {
   }
 
   private async connect() {
+    if (isNative) return this.connectNative();
     const w = window as DgWindow;
     if (!w.getDigitalGoodsService || !('PaymentRequest' in window)) return;
     try {
@@ -62,8 +78,59 @@ class Billing {
     await this.restore(true);
   }
 
+  private async connectNative() {
+    // the buy button always shows in the Play app; a failed connection only shows up as an error when tapped
+    this.store = true;
+    this.bump();
+    void PlayBilling.addListener('purchasesUpdated', () => void this.restore(true));
+    try {
+      const d = await PlayBilling.getProduct({ productId: PRODUCT_ID });
+      if (d.found && d.price) this.price = d.price;
+    } catch { /* offline or Play unavailable: price stays generic */ }
+    await this.restore(true);
+  }
+
+  private async restoreNative(quiet: boolean) {
+    try {
+      const { purchases } = await PlayBilling.listPurchases();
+      const p = purchases.find((x) => x.productId === PRODUCT_ID);
+      if (p?.state === 'purchased') {
+        this.grant('play');
+        if (!p.acknowledged) void acknowledge(p.purchaseToken); // the app acknowledges too; the worker is a backup
+      } else if (p?.state === 'pending') {
+        if (!quiet) this.error = 'Your payment is still pending. The game unlocks as soon as Google Play confirms it.';
+      } else if (this.source === 'play') {
+        this.revoke(); // refunded
+      } else if (!quiet) {
+        this.error = 'No Full game purchase found on this Google account.';
+      }
+    } catch {
+      if (!quiet) this.error = 'Could not reach Google Play. Check your connection and try again.';
+    }
+    this.bump();
+  }
+
+  private async buyNative() {
+    try {
+      const r = await PlayBilling.buy({ productId: PRODUCT_ID });
+      if (r.status === 'purchased') {
+        this.grant('play');
+        if (r.purchaseToken) void acknowledge(r.purchaseToken);
+      } else if (r.status === 'owned') {
+        await this.restore(true);
+      } else if (r.status === 'pending') {
+        this.error = 'Your payment is pending. The game unlocks as soon as Google Play confirms it.';
+      } else if (r.status === 'error') {
+        this.error = 'The purchase did not go through. You have not been charged.';
+      }
+    } catch {
+      this.error = 'Could not reach Google Play. Check your connection and try again.';
+    }
+  }
+
   /** Re-reads Play's purchase list. Quiet = launch check (no error text). */
   async restore(quiet = false) {
+    if (isNative) return this.restoreNative(quiet);
     if (!this.service) { if (!quiet) this.error = `Purchases can be restored in ${STORE_NAME} from Google Play.`; this.bump(); return; }
     try {
       const list = await this.service.listPurchases();
@@ -92,6 +159,12 @@ class Billing {
     }
     this.busy = true;
     this.bump();
+    if (isNative) {
+      await this.buyNative();
+      this.busy = false;
+      this.bump();
+      return;
+    }
     try {
       const req = new PaymentRequest(
         [{ supportedMethods: PLAY_BILLING, data: { sku: PRODUCT_ID } }],
