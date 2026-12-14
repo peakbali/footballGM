@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{b6004af u0 com.peakbali.footballgm/.MainActivity t8}
