@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
   ],
   build: {
     outDir,
+    // The Android app runs in the phone's WebView, which can be years old on Android 8-11 phones that never
+    // update it. Lower the syntax (class fields, ??=, ...) so it still starts there (DESIGN 13.2zb).
+    ...(mode === 'play' ? { target: ['chrome74', 'safari13'] } : {}),
     assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096,
     chunkSizeWarningLimit: 2000,
   },

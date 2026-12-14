@@ -1,5 +1,7 @@
 import { REAL_WORLD } from '../core/edition';
 import { installBackNav } from './backNav';
+import { App } from '@capacitor/app';
+import { isNative } from './native';
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../core/state';
 import { gateBlocks, markLoadedCareer, markNewCareer } from '../core/gate';
@@ -189,19 +191,25 @@ export const nav = new Nav();
 /** Hooks the browser back button up to the screen stack (see backNav.ts). */
 export function installBackHandler() {
   if (typeof window === 'undefined') return;
-  installBackNav(
-    window,
-    {
-      depth: () => nav.stack.length + (nav.tab !== 'hub' ? 1 : 0),
-      closeTop: () => {
-        if (nav.stack.length) nav.stack.pop();
-        else nav.tab = 'hub';
-        store.bump();
-      },
-      active: () => !!store.state,
+  const model = {
+    depth: () => nav.stack.length + (nav.tab !== 'hub' ? 1 : 0),
+    closeTop: () => {
+      if (nav.stack.length) nav.stack.pop();
+      else nav.tab = 'hub';
+      store.bump();
     },
-    (fn) => { store.subscribe(fn); },
-  );
+    active: () => !!store.state,
+  };
+  if (isNative) {
+    // Android app: the system back button closes the top screen, and on the hub (or title screen) it sends
+    // the app to the background like any other Android app. No browser history tricks needed.
+    void App.addListener('backButton', () => {
+      if (model.depth() > 0) model.closeTop();
+      else void App.minimizeApp();
+    });
+    return;
+  }
+  installBackNav(window, model, (fn) => { store.subscribe(fn); });
 }
 
 export function money(v: number): string {

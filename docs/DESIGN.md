@@ -49,8 +49,8 @@ You are the **General Manager** of a club starting in division 9 of the English 
 | Layer | Choice |
 |---|---|
 | Language | TypeScript |
-| App shell | Capacitor (iOS + Android), also runs in a desktop browser for development |
-| Storage | SQLite (Capacitor SQLite plugin on device; sql.js/wasm in browser dev) |
+| App shell | Capacitor 9 (Android app on Google Play, 13.2zb); the web version is a PWA on GitHub Pages |
+| Storage | SQLite via sql.js/wasm, persisted to IndexedDB (browser and the app's WebView) |
 | UI | SVG-based components (crisp scaling for pixel chrome, badges, graphs) |
 | Match view | HTML Canvas (2D pixel pitch) |
 | Audio | Web Audio API, chiptune, with a mute option |
@@ -1439,6 +1439,14 @@ The Formation page shows the **Team OVR** (the average rating of the starting XI
   3. Staff market: the staff pool is refreshed, and any candidate 5+ levels better than yours is listed.
   4. Ready for kick-off: the opening match, the squad strength rank, injuries and contracts ending this season.
 - The Hub shows a PRE-SEASON N/4 chip. The window has an "Inbox · N to decide" button when decisions are waiting.
+
+### 13.2zb The Play app is a Capacitor app **[Agreed]**
+- Khen asked (2026-12-14) to redo the game with Capacitor. The Google Play app (Peak Football, `com.peakbali.footballgm`) is a native Capacitor 9 Android app (`android/`) instead of a Trusted Web Activity. Game logic and UI are unchanged.
+- The Play build (dist-play, fictional world, season-1 lock) ships inside the APK: offline from the first launch, no dependency on GitHub Pages or Chrome. Game updates for Play players now need a new app bundle.
+- Native Play Billing through an app-local plugin (`PlayBillingPlugin.java`, Billing Library 9), which also acknowledges purchases on the device; the ack worker is a backup.
+- Android back button: closes the top screen or goes to the hub; on the hub it sends the app to the background. Edge to edge, insets from `--safe-area-inset-*`; portrait only. Launcher icons and splash drawn from public/icons by scripts/android-icons.py.
+- Same upload key and package id, so Play treats it as an update (version 2.0.0, code 4+). Old TWA careers do not carry over (different storage); the purchase does.
+- The web version (real names, full game, PWA) is unchanged. No iOS project yet.
 
 ### 13.3a Hall of Fame **[Agreed]**
 - Club > History has a "Hall of Fame" button at the top. The page has a narrow one-column list of the 12 categories on the left (all the same size) and the selected ranking on the right (swipe also works). It ranks the top 10 of everyone who has played for your club: appearances, goals (with goals per game), assists, clean sheets (keepers), longest serving, highest OVR, best season (average rating, 8+ apps), goals in a season, trophies (league titles and cups while he was at the club), highest wage, record signings and record sales. Each row shows the years at the club and where he is now (at the club / now at X / free agent / retired); tapping opens the player while he is still in the database.

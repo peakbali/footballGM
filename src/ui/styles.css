@@ -17,8 +17,9 @@
   --blue: #5aa8ff;
   --px: 'Silkscreen', monospace;
   --ui: 'Inter', system-ui, -apple-system, sans-serif;
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
+  /* the Android app injects --safe-area-inset-* (Capacitor SystemBars, insetsHandling css) so older WebViews get real values */
+  --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--ui); font-size: 14px; }
