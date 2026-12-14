@@ -9,18 +9,21 @@ npm install
 npm run dev          # open http://localhost:5173 (use your browser's phone view)
 npm test             # unit tests
 npm run sim -- 10    # headless balance run: 10 seasons, prints goals/game, home/draw/away, OVR drift
-npm run build        # production build in dist/ (used by Capacitor)
+npm run build        # web version in dist/ (GitHub Pages)
+npm run build:play   # Google Play edition in dist-play/ (bundled into the Android app)
 npm run build:single # one self-contained HTML file in dist-single/ (easy to share or open on a phone)
 ```
 
-### On a phone (Capacitor)
+### Android app (Capacitor)
+
+The Google Play app is a Capacitor project in `android/` (Node 24+, JDK 21, Android Studio). It bundles the Play edition.
 
 ```bash
-npm run build
-npx cap add android   # or: npx cap add ios   (needs Android Studio / Xcode)
-npx cap sync
-npx cap open android
+npm run cap:sync      # build:play + copy into android/
+npx cap open android  # open in Android Studio, run on a phone or emulator
 ```
+
+Signed Play bundles come from GitHub Actions (Android app bundle > Run workflow); see docs/PLAY_STORE.md.
 
 ## Layout
 
@@ -31,7 +34,8 @@ npx cap open android
 | `src/storage/` | SQLite save (sql.js), persisted to IndexedDB; only changed rows are rewritten each week. |
 | `src/ui/` | Preact UI: hub, squad, transfers, club, league tabs. |
 | `scripts/` | Headless sim runner and e2e checks. |
-| `twa/` | Android (Trusted Web Activity) build config for Google Play. |
+| `android/` | Capacitor Android app for Google Play, with the native Play Billing plugin. |
+| `twa/` | Old Trusted Web Activity config (fallback), the purchase acknowledgement worker and the assetlinks site. |
 | `store/` | Google Play listing text and graphics. |
 
 ## Data
