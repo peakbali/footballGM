@@ -24,6 +24,7 @@ on:
     paths:
       - 'android/**'
       - 'capacitor.config.ts'
+      - 'vite.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - 'src/ui/billing.ts'
