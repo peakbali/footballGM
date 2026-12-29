@@ -32,7 +32,7 @@ An upload key is already generated for you in the project files: `play-signing/f
 1. In GitHub: repo **Settings > Secrets and variables > Actions > New repository secret**:
    - `ANDROID_KEYSTORE_B64` = the contents of `play-signing/footballgm-upload.keystore.base64.txt`
    - `ANDROID_KEYSTORE_PASSWORD` = the password from `keystore-password.txt`
-2. **Actions > Android app bundle > Run workflow** (version code 4 or higher, version name 2.0.0). It builds the game, copies it into the Capacitor app, signs it with the upload key and opens it on four emulators. When it finishes, download the `peakfootball-<version>-<code>` artifact; it contains `app-release-bundle.aab` (and `app.apk` for sideload checks).
+2. **Actions > Android app bundle > Run workflow** (version code 5 or higher, one more than the last upload; 4 is used. Version name 2.0.1). It builds the game, copies it into the Capacitor app, signs it with the upload key and opens it on four emulators. When it finishes, download the `peakfootball-<version>-<code>` artifact; it contains `app-release-bundle.aab` (and `app.apk` for sideload checks).
 3. For every later upload, run it again with the version code +1.
 
 ### 4. Create the app and the product
