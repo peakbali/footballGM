@@ -1,0 +1,1 @@
+    mResumedActivity: ActivityRecord{44e5478 u0 com.peakbali.footballgm/.MainActivity t9}
